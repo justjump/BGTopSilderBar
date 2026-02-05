@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Mind Map</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+</head>
+<body>
+    <div class="toolbar">
+        <a href="index.html" class="btn">Back</a>
+        <button class="btn" onclick="app.save()">Save</button>
+        <button class="btn" onclick="app.insertImage()">Insert Image</button>
+        <button class="btn" onclick="app.resizeImage()">Resize Img</button>
+        <button class="btn" onclick="app.changeColor()">Color</button>
+        <select id="layout-select" onchange="app.changeLayout(this.value)">
+            <option value="tree">Tree Layout</option>
+            <option value="force">Force Layout</option>
+        </select>
+        <div id="status" style="margin-left: 10px; color: green;"></div>
+    </div>
+
+    <div id="editor-container"></div>
+
+    <script src="js/editor.js"></script>
+</body>
+</html>
