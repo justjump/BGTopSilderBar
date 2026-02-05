@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Mind Map</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header>
+        <h1>My Mind Maps</h1>
+        <button class="btn" id="create-btn">New Mind Map</button>
+        <button class="btn" id="batch-btn" style="background-color: #10b981;">Generate Thumbnails</button>
+    </header>
+
+    <div class="grid" id="maps-grid">
+        <!-- Maps will be loaded here -->
+    </div>
+
+    <div id="batch-container" style="position: absolute; top: -9999px; width: 1000px; height: 800px; visibility: hidden;"></div>
+
+    <script>
+        const grid = document.getElementById('maps-grid');
+        const createBtn = document.getElementById('create-btn');
+        const batchBtn = document.getElementById('batch-btn');
+        const batchContainer = document.getElementById('batch-container');
+        let mapsList = [];
+        let processingQueue = [];
+
+        async function loadMaps() {
+            try {
+                const res = await fetch('/api/maps');
+                mapsList = await res.json();
+
+                grid.innerHTML = mapsList.map(map => `
+                    <a href="editor.html?id=${map.id}" class="card">
+                        ${map.thumbnail
+                            ? `<img src="${map.thumbnail}?t=${Date.now()}" class="thumbnail" alt="${map.name}">`
+                            : `<div class="thumbnail">No Preview</div>`
+                        }
+                        <div class="card-title">${map.name}</div>
+                    </a>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load maps', err);
+            }
+        }
+
+        createBtn.addEventListener('click', async () => {
+            try {
+                const res = await fetch('/api/create', { method: 'POST' });
+                const data = await res.json();
+                if (data.id) {
+                    window.location.href = `editor.html?id=${data.id}`;
+                }
+            } catch (err) {
+                alert('Failed to create map');
+            }
+        });
+
+        batchBtn.addEventListener('click', async () => {
+            batchBtn.disabled = true;
+            batchBtn.innerText = "Processing...";
+
+            processingQueue = mapsList.filter(m => !m.thumbnail);
+
+            if (processingQueue.length === 0) {
+                 if(confirm("All maps have thumbnails. Regenerate all?")) {
+                     processingQueue = [...mapsList];
+                 } else {
+                     batchBtn.disabled = false;
+                     batchBtn.innerText = "Generate Thumbnails";
+                     return;
+                 }
+            }
+
+            processNext();
+        });
+
+        function processNext() {
+            if (processingQueue.length === 0) {
+                batchBtn.disabled = false;
+                batchBtn.innerText = "Generate Thumbnails";
+                batchContainer.innerHTML = '';
+                loadMaps();
+                alert("Batch processing complete!");
+                return;
+            }
+
+            const map = processingQueue.shift();
+            batchBtn.innerText = `Remaining: ${processingQueue.length + 1}`;
+
+            batchContainer.innerHTML = '';
+            const iframe = document.createElement('iframe');
+            iframe.src = `editor.html?id=${map.id}&batch=true`;
+            iframe.style.width = '100%';
+            iframe.style.height = '100%';
+            batchContainer.appendChild(iframe);
+        }
+
+        window.addEventListener('message', (event) => {
+            if (event.data.type === 'batch-complete') {
+                processNext();
+            }
+        });
+
+        loadMaps();
+    </script>
+</body>
+</html>
